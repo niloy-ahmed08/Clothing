@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 
 import {
   FaRegHeart,
@@ -19,7 +20,6 @@ import { useAppDispatch, useAppSelector } from "../ReduxHooks";
 import type { Product } from "../Slice/ProductSlice";
 import { addToCart } from "../Slice/CartSlice";
 import { toggleWishlist } from "../Slice/WishlistSlice";
-import Checkout from "../Pages/Checkout";
 
 const products: Product[] = [
   {
@@ -85,6 +85,7 @@ const categories = [
 
 const ExplorAll = () => {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
 
   const wishlist = useAppSelector(
     (state) => state.wishlist.items
@@ -98,7 +99,6 @@ const ExplorAll = () => {
 
   const [selectedSize, setSelectedSize] = useState("");
   const [quantity, setQuantity] = useState(1);
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
   // Body Scroll Control
   useEffect(() => {
@@ -153,19 +153,12 @@ const ExplorAll = () => {
     setSelectedProduct(product);
     setSelectedSize(product.sizes[0] || "");
     setQuantity(1);
-    setIsCheckoutOpen(false);
   };
 
   // Close Product Details
   const closeDetails = () => {
     setSelectedProduct(null);
-    setIsCheckoutOpen(false);
     setQuantity(1);
-  };
-
-  // Close Checkout
-  const closeCheckout = () => {
-    setIsCheckoutOpen(false);
   };
 
   // Wishlist Toggle
@@ -174,26 +167,34 @@ const ExplorAll = () => {
   };
 
   // Add To Cart
+  const handleAddToCart = () => {
+    if (!selectedProduct) return;
 
+    dispatch(
+      addToCart({
+        product: selectedProduct,
+        quantity,
+        size: selectedSize,
+      })
+    );
 
-const handleAddToCart = () => {
-  if (!selectedProduct) return;
-
-  dispatch(
-    addToCart({
-      product: selectedProduct,
-      quantity,
-      size: selectedSize,
-    })
-  );
-
-  closeDetails();
-};
-
+    closeDetails();
+  };
 
   // Shop Now
   const handleShopNow = () => {
-    setIsCheckoutOpen(true);
+    if (!selectedProduct) return;
+
+    dispatch(
+      addToCart({
+        product: selectedProduct,
+        quantity,
+        size: selectedSize,
+      })
+    );
+
+    closeDetails();
+    navigate("/checkout");
   };
 
   return (
@@ -247,7 +248,6 @@ const handleAddToCart = () => {
                 >
                   {/* Product Image */}
                   <div className="relative h-[320px] overflow-hidden bg-gray-100">
-
                     <img
                       src={product.image}
                       alt={product.name}
@@ -337,7 +337,7 @@ const handleAddToCart = () => {
       </div>
 
       {/* Product Details Modal */}
-      {selectedProduct && !isCheckoutOpen && (
+      {selectedProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-5">
 
           <div className="relative max-h-[95vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
@@ -346,6 +346,7 @@ const handleAddToCart = () => {
             <button
               onClick={closeDetails}
               className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-black shadow-md transition hover:bg-black hover:text-white"
+              aria-label="Close product details"
             >
               <HiXMark size={23} />
             </button>
@@ -479,16 +480,6 @@ const handleAddToCart = () => {
             </div>
           </div>
         </div>
-      )}
-
-      {/* Checkout */}
-      {isCheckoutOpen && selectedProduct && (
-        <Checkout
-          product={selectedProduct}
-          quantity={quantity}
-          size={selectedSize}
-          onClose={closeCheckout}
-        />
       )}
     </section>
   );

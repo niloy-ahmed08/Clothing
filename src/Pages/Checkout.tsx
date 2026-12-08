@@ -1,6 +1,6 @@
 
 import { useState, type FormEvent, type ChangeEvent } from "react";
-import type { Product } from "../Slice/ProductSlice";
+import { useNavigate } from "react-router";
 
 import {
   FaCheckCircle,
@@ -8,23 +8,18 @@ import {
   FaTruck,
   FaArrowRight,
   FaRegCreditCard,
+  FaArrowLeft,
 } from "react-icons/fa";
 
-import { HiXMark } from "react-icons/hi2";
+import { useAppDispatch, useAppSelector } from "../ReduxHooks";
+import { clearCart } from "../Slice/CartSlice";
 
-interface CheckoutProps {
-  product: Product;
-  quantity: number;
-  size: string;
-  onClose: () => void;
-}
+const Checkout = () => {
+  const navigate = useNavigate();
+  const dispatch = useAppDispatch();
 
-const Checkout = ({
-  product,
-  quantity,
-  size,
-  onClose,
-}: CheckoutProps) => {
+  const cartItems = useAppSelector((state) => state.cart.items);
+
   const [customer, setCustomer] = useState({
     name: "",
     phone: "",
@@ -35,10 +30,17 @@ const Checkout = ({
 
   const [isOrdered, setIsOrdered] = useState(false);
 
-  if (!product) return null;
+  const totalQuantity = cartItems.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
 
-  const subtotal = product.price * quantity;
-  const deliveryCharge = 100;
+  const subtotal = cartItems.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0
+  );
+
+  const deliveryCharge = cartItems.length > 0 ? 100 : 0;
   const total = subtotal + deliveryCharge;
 
   const handleChange = (
@@ -55,33 +57,52 @@ const Checkout = ({
     setIsOrdered(true);
   };
 
+  const handleContinueShopping = () => {
+    dispatch(clearCart());
+    navigate("/");
+  };
+
   const inputStyle =
     "w-full border-b border-gray-200 bg-transparent py-4 text-sm text-black outline-none transition placeholder:text-gray-400 focus:border-black";
 
-  return (
-    <div
-      onClick={(e) => {
-        e.stopPropagation();
-        onClose();
-      }}
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/65 px-3 py-5 backdrop-blur-sm"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden bg-white shadow-2xl md:flex-row"
-      >
-        {/* CLOSE BUTTON */}
+  if (cartItems.length === 0 && !isOrdered) {
+    return (
+      <section className="flex min-h-screen flex-col items-center justify-center bg-white px-5 text-center">
+        <h1 className="text-3xl font-semibold text-black">
+          Your Cart is Empty
+        </h1>
+
+        <p className="mt-3 text-sm text-gray-500">
+          Please add products to your cart before checkout.
+        </p>
+
         <button
-          onClick={onClose}
-          className="absolute right-4 top-4 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-xl text-black transition hover:bg-black hover:text-white"
+          onClick={() => navigate("/")}
+          className="mt-8 bg-black px-8 py-4 text-xs font-semibold uppercase tracking-widest text-white transition hover:bg-gray-800"
         >
-          <HiXMark />
+          Continue Shopping
         </button>
+      </section>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-gray-50 px-3 py-8 md:px-6 md:py-12">
+      <div className="relative mx-auto flex w-full max-w-5xl flex-col bg-white shadow-2xl md:flex-row">
 
         {!isOrdered ? (
           <>
             {/* LEFT - CHECKOUT FORM */}
-            <div className="flex-1 overflow-y-auto bg-white px-6 py-10 md:px-10 md:py-12">
+            <div className="flex-1 bg-white px-6 py-10 md:px-10 md:py-12">
+              <button
+                type="button"
+                onClick={() => navigate("/cart")}
+                className="mb-8 flex items-center gap-2 text-xs font-semibold text-gray-500 transition hover:text-black"
+              >
+                <FaArrowLeft />
+                Back to Cart
+              </button>
+
               <div className="mb-9">
                 <p className="mb-3 text-[10px] font-semibold uppercase tracking-[4px] text-gray-500">
                   LUXORA / CHECKOUT
@@ -231,43 +252,51 @@ const Checkout = ({
                 Order Summary
               </h2>
 
-              {/* PRODUCT */}
-              <div className="flex gap-4 border-b border-gray-200 pb-7">
-                <div className="h-32 w-24 shrink-0 overflow-hidden bg-gray-100">
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
+              {/* CART PRODUCTS */}
+              <div className="max-h-[420px] space-y-6 overflow-y-auto border-b border-gray-200 pb-7">
+                {cartItems.map((item) => (
+                  <div
+                    key={`${item.id}-${item.size}`}
+                    className="flex gap-4"
+                  >
+                    <div className="h-28 w-20 shrink-0 overflow-hidden bg-gray-100">
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
 
-                <div className="flex flex-col justify-center">
-                  <p className="text-[9px] uppercase tracking-[2px] text-gray-500">
-                    {product.category}
-                  </p>
+                    <div className="flex flex-col justify-center">
+                      <p className="text-[9px] uppercase tracking-[2px] text-gray-500">
+                        {item.category}
+                      </p>
 
-                  <h3 className="mt-2 text-sm font-semibold text-black">
-                    {product.name}
-                  </h3>
+                      <h3 className="mt-2 text-sm font-semibold text-black">
+                        {item.name}
+                      </h3>
 
-                  <p className="mt-2 text-[10px] text-gray-500">
-                    Size: {size}
-                  </p>
+                      <p className="mt-2 text-[10px] text-gray-500">
+                        Size: {item.size}
+                      </p>
 
-                  <p className="mt-1 text-[10px] text-gray-500">
-                    Quantity: {quantity}
-                  </p>
+                      <p className="mt-1 text-[10px] text-gray-500">
+                        Quantity: {item.quantity}
+                      </p>
 
-                  <p className="mt-3 text-sm font-semibold text-black">
-                    ৳{subtotal.toLocaleString("en-BD")}
-                  </p>
-                </div>
+                      <p className="mt-2 text-sm font-semibold text-black">
+                        ৳{(item.price * item.quantity).toLocaleString("en-BD")}
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               {/* PRICE DETAILS */}
               <div className="space-y-5 border-b border-gray-200 py-7 text-xs">
                 <div className="flex justify-between text-gray-500">
-                  <span>Subtotal</span>
+                  <span>Subtotal ({totalQuantity} items)</span>
+
                   <span className="font-medium text-black">
                     ৳{subtotal.toLocaleString("en-BD")}
                   </span>
@@ -275,6 +304,7 @@ const Checkout = ({
 
                 <div className="flex justify-between text-gray-500">
                   <span>Delivery Fee</span>
+
                   <span className="font-medium text-black">
                     ৳{deliveryCharge}
                   </span>
@@ -282,6 +312,7 @@ const Checkout = ({
 
                 <div className="flex justify-between text-gray-500">
                   <span>Discount</span>
+
                   <span className="font-medium text-black">৳0</span>
                 </div>
               </div>
@@ -335,7 +366,7 @@ const Checkout = ({
           </>
         ) : (
           /* ORDER SUCCESS */
-          <div className="flex min-h-[500px] w-full flex-col items-center justify-center bg-white px-6 py-12 text-center">
+          <div className="flex min-h-[550px] w-full flex-col items-center justify-center bg-white px-6 py-12 text-center">
             <div className="mb-7 flex h-20 w-20 items-center justify-center rounded-full border border-gray-200">
               <FaCheckCircle className="text-4xl text-black" />
             </div>
@@ -368,7 +399,7 @@ const Checkout = ({
             </div>
 
             <button
-              onClick={onClose}
+              onClick={handleContinueShopping}
               className="bg-black px-12 py-5 text-[10px] font-semibold uppercase tracking-[2px] text-white transition hover:bg-gray-800"
             >
               Continue Shopping
@@ -380,7 +411,7 @@ const Checkout = ({
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 };
 

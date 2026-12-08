@@ -1,6 +1,7 @@
 
-import { useState } from "react";
-import { Link } from "react-router";
+import { useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
+
 import {
   FiSearch,
   FiHeart,
@@ -8,39 +9,86 @@ import {
   FiMenu,
   FiX,
 } from "react-icons/fi";
+
 import { useAppSelector } from "../ReduxHooks";
+import { products } from "../products";
 
 const NavBar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
 
+  const navigate = useNavigate();
+
+  // Live Search
+  const searchResults = products
+    .filter((product) =>
+      product.name
+        .toLowerCase()
+        .includes(searchTerm.trim().toLowerCase())
+    )
+    .slice(0, 5);
+
+  // Search Submit
+  const handleSearch = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    const query = searchTerm.trim();
+
+    if (!query) return;
+
+    navigate(`/?search=${encodeURIComponent(query)}`);
+
+    setIsSearchOpen(false);
+  };
+
+  // Product Suggestion Click
+  const handleProductClick = (id: number) => {
+    const selectedProduct = products.find(
+      (product) => product.id === id
+    );
+
+    if (!selectedProduct) return;
+
+    navigate(
+      `/?search=${encodeURIComponent(selectedProduct.name)}`
+    );
+
+    setIsSearchOpen(false);
+    setSearchTerm("");
+  };
+
+  // Navigation Links
   const navLinks = [
     { name: "Home", path: "/" },
-    { name: "Shop", path: "/shop" },
-    { name: "Men", path: "/shop/men" },
-    { name: "Women", path: "/shop/women" },
-    { name: "Collections", path: "/collections" },
-    { name: "About", path: "/about" },
+    { name: "Shop", path: "/Feauture" },
+    { name: "Men", path: "/allproduct" },
+    { name: "Women", path: "/Feauture" },
+    { name: "Collections", path: "/allproduct" },
+    { name: "About", path: "/Feauture" },
   ];
 
-  // Temporary counts - later connect with Redux Toolkit
- 
-
+  // Cart
   const cartItems = useAppSelector(
-  (state) => state.cart.items
-);
+    (state) => state.cart.items
+  );
 
-const wishlistItems = useAppSelector(
-  (state) => state.wishlist.items
-);
+  const cartCount = cartItems.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
 
-const cartCount = cartItems.length;
-const wishlistCount = wishlistItems.length;
+  // Wishlist
+  const wishlistItems = useAppSelector(
+    (state) => state.wishlist.items
+  );
+
+  const wishlistCount = wishlistItems.length;
 
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-gray-200">
 
-      {/* Main Navbar */}
+      {/* Navbar */}
       <nav className="max-w-7xl mx-auto px-5 lg:px-8 h-20 flex items-center justify-between">
 
         {/* Mobile Menu Button */}
@@ -49,10 +97,14 @@ const wishlistCount = wishlistItems.length;
           className="lg:hidden"
           aria-label="Toggle menu"
         >
-          {isMenuOpen ? <FiX size={23} /> : <FiMenu size={23} />}
+          {isMenuOpen ? (
+            <FiX size={23} />
+          ) : (
+            <FiMenu size={23} />
+          )}
         </button>
 
-        {/* Brand Logo */}
+        {/* Logo */}
         <Link
           to="/"
           className="text-2xl font-bold tracking-[0.2em]"
@@ -76,12 +128,17 @@ const wishlistCount = wishlistItems.length;
         {/* Navbar Actions */}
         <div className="flex items-center gap-5">
 
-          {/* Search */}
+          {/* Search Icon */}
           <button
             onClick={() => setIsSearchOpen(!isSearchOpen)}
-            aria-label="Search"
+            className="text-gray-800 transition hover:text-gray-500"
+            aria-label="Open search"
           >
-            <FiSearch size={21} />
+            {isSearchOpen ? (
+              <FiX size={21} />
+            ) : (
+              <FiSearch size={21} />
+            )}
           </button>
 
           {/* Wishlist */}
@@ -99,7 +156,7 @@ const wishlistCount = wishlistItems.length;
             )}
           </Link>
 
-          {/* Shopping Bag */}
+          {/* Cart */}
           <Link
             to="/cart"
             className="relative"
@@ -117,26 +174,80 @@ const wishlistCount = wishlistItems.length;
         </div>
       </nav>
 
-      {/* Expandable Search */}
+      {/* Live Search Section */}
       {isSearchOpen && (
-        <div className="border-t border-gray-100 px-5 py-4">
-          <div className="max-w-3xl mx-auto flex items-center gap-3">
-            <FiSearch size={20} />
+        <div className="absolute left-0 top-full z-50 w-full border-t border-gray-100 bg-white">
 
-            <input
-              type="text"
-              placeholder="Search for products..."
-              className="w-full outline-none text-sm py-2"
-              autoFocus
-            />
+          {/* Search Input */}
+          <form
+            onSubmit={handleSearch}
+            className="mx-auto max-w-3xl px-5 py-4"
+          >
+            <div className="flex items-center gap-3 border-b border-gray-200 pb-3">
 
-            <button
-              onClick={() => setIsSearchOpen(false)}
-              aria-label="Close search"
-            >
-              <FiX size={20} />
-            </button>
-          </div>
+              <FiSearch size={20} />
+
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search products..."
+                className="w-full py-2 text-sm outline-none"
+                autoFocus
+              />
+
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  className="text-gray-400 hover:text-black"
+                  aria-label="Clear search"
+                >
+                  <FiX size={18} />
+                </button>
+              )}
+
+            </div>
+          </form>
+
+          {/* Search Suggestions */}
+          {searchTerm.trim() && (
+            <div className="mx-auto max-w-3xl px-5 pb-5">
+
+              {searchResults.length > 0 ? (
+                <div className="flex flex-col gap-3">
+
+                  {searchResults.map((product) => (
+                    <button
+                      key={product.id}
+                      type="button"
+                      onClick={() => handleProductClick(product.id)}
+                      className="flex items-center gap-4 w-full text-left"
+                    >
+                      {/* Product Image */}
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        className="w-12 h-14 object-cover"
+                      />
+
+                      {/* Product Title */}
+                      <h3 className="text-sm font-medium text-gray-900">
+                        {product.name}
+                      </h3>
+                    </button>
+                  ))}
+
+                </div>
+              ) : (
+                <p className="py-3 text-sm text-gray-500">
+                  No Products Found
+                </p>
+              )}
+
+            </div>
+          )}
+
         </div>
       )}
 
@@ -144,10 +255,10 @@ const wishlistCount = wishlistItems.length;
       {isMenuOpen && (
         <div className="lg:hidden border-t border-gray-200 bg-white">
           <div className="flex flex-col px-6 py-5 gap-5">
+
             {navLinks.map((link) => (
               <Link
                 key={link.name}
-                to={link.path}
                 to={link.path}
                 onClick={() => setIsMenuOpen(false)}
                 className="text-sm font-medium text-gray-800 hover:text-gray-500"
@@ -155,6 +266,7 @@ const wishlistCount = wishlistItems.length;
                 {link.name}
               </Link>
             ))}
+
           </div>
         </div>
       )}
