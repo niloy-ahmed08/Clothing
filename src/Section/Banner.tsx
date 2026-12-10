@@ -39,7 +39,7 @@ const Banner = () => {
 
           <div className="mb-8 text-center">
             <span className="text-4xl font-semibold uppercase  text-black">
-              STYLE THAT SPEAKS FOR YOU.
+              STYLE THAT SPEAKS FOR YOU
             </span>
 
             <h2 className="mt-3 font-bold text-3xl text-[#25211e] md:text-4xl">

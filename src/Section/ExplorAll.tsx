@@ -198,14 +198,12 @@ const ExplorAll = () => {
   };
 
   return (
-    <section className="bg-white py-16 md:py-20">
+    <section className="bg-white py-14 md:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
         {/* Heading */}
         <div className="mb-10 text-center">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.3em] text-gray-500">
-            Find Your Style
-          </p>
+       
 
           <h2 className="text-3xl font-bold tracking-tight text-black sm:text-4xl md:text-5xl">
             Explore All Products
